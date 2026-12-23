@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="亮相 · 私人作品预览台。上传 ZIP，自动检查，生成一条可分享的预览链接。">
+  <meta name="theme-color" content="#17143a">
+  <title>亮相 · 作品预览台</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <svg class="icon-sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10.2 13.8a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.5 1.5"/><path d="M13.8 10.2a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-8 8M10 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.6"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M4 4l16 16M10.3 6.2A10 10 0 0 1 12 6c6 0 9.5 6 9.5 6a16 16 0 0 1-3.3 3.9M6.3 8.3A16 16 0 0 0 2.5 12s3.5 6 9.5 6c1.2 0 2.3-.2 3.3-.6"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 5H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4M14 8l4 4-4 4M18 12H9"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 8v5M12 16.5v.2"/><circle cx="12" cy="12" r="9"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><path d="M12 11v5M12 7.5v.2"/><circle cx="12" cy="12" r="9"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.6-2.9 8.2-7 10-4.1-1.8-7-5.4-7-10V6l7-3Z"/><path d="M9 12l2.1 2.1L15.2 10"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8.5 5.5 18.5 12l-10 6.5v-13Z"/></symbol>
+    <symbol id="i-qr" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 14h2v4h-2zM14 18h4v2h-4zM18 20h2"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v2"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2.5c.8 5.6 3.4 8.2 9 9-5.6.8-8.2 3.4-9 9-.8-5.6-3.4-8.2-9-9 5.6-.8 8.2-3.4 9-9Z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6.5 7l.8 12a2 2 0 0 0 2 1.8h5.4a2 2 0 0 0 2-1.8l.8-12M10 11v5M14 11v5"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19 8V4m0 0h-4M19 4l-3.2 3.2A7.5 7.5 0 0 0 5 11M5 16v4m0 0h4M5 20l3.2-3.2A7.5 7.5 0 0 0 19 13"/></symbol>
+  </svg>
+
+  <div id="boot" class="boot" role="status" aria-live="polite">
+    <span class="boot-mark" aria-hidden="true">
+      <svg viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="#17143a"/><ellipse cx="32" cy="25" rx="22" ry="13" transform="rotate(-12 32 25)" fill="#f4e96b"/><path d="M16 38c0-4.4 3.6-8 8-8h16c4.4 0 8 3.6 8 8v7c0 4.4-3.6 8-8 8H24c-4.4 0-8-3.6-8-8v-7Z" fill="#f3f0ff"/><circle cx="26" cy="42" r="2.5" fill="#17143a"/><circle cx="38" cy="42" r="2.5" fill="#17143a"/></svg>
+    </span>
+    <p>正在拉开帷幕</p>
+  </div>
+
+  <main id="loginView" class="login-view" hidden>
+    <section class="login-stage" aria-labelledby="loginHeadline">
+      <div class="login-brand">
+        <span class="brand-mark brand-mark--light" aria-hidden="true">
+          <svg viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="#f3f0ff"/><ellipse cx="32" cy="25" rx="22" ry="13" transform="rotate(-12 32 25)" fill="#f4e96b"/><path d="M16 38c0-4.4 3.6-8 8-8h16c4.4 0 8 3.6 8 8v7c0 4.4-3.6 8-8 8H24c-4.4 0-8-3.6-8-8v-7Z" fill="#17143a"/><circle cx="26" cy="42" r="2.5" fill="#f3f0ff"/><circle cx="38" cy="42" r="2.5" fill="#f3f0ff"/></svg>
+        </span>
+        <span class="brand-name">亮相<small>作品预览台</small></span>
+      </div>
+      <div class="login-copy">
+        <p class="login-kicker"><span></span>私人作品预览台</p>
+        <h1 id="loginHeadline">把作品，<br><em>摆到光里。</em></h1>
+        <p class="login-lead">上传一个 ZIP，自动检查、解开，生成一条可以发给任何人的预览链接。对方不用登录，打开就是你的作品本身。</p>
+      </div>
+      <div class="login-ticket" aria-hidden="true">
+        <div class="ticket-head"><span>亮相 · 作品入场券</span><span>NO. 001</span></div>
+        <div class="ticket-body"><span class="ticket-cn">好戏<br>开场</span><span class="ticket-en">SHOW<br>TIME</span></div>
+        <div class="ticket-cut"></div>
+        <div class="ticket-foot"><span>ADMIT ONE</span><span>把作品摆到光里</span></div>
+      </div>
+      <p class="login-footnote"><span>01</span> 上传 <i></i><span>02</span> 检查 <i></i><span>03</span> 分享</p>
+      <span class="login-orbit login-orbit--one" aria-hidden="true"></span>
+      <span class="login-orbit login-orbit--two" aria-hidden="true"></span>
+    </section>
+
+    <section class="login-panel" aria-labelledby="loginTitle">
+      <div class="login-panel-inner">
+        <p class="panel-note">只属于你的后台</p>
+        <h2 id="loginTitle">回到后台</h2>
+        <p class="panel-desc">输入管理口令，继续整理你的作品架。</p>
+        <form id="loginForm" class="login-form" novalidate>
+          <div class="field-group">
+            <label for="loginPassword">管理口令</label>
+            <div class="password-field">
+              <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="输入你的管理口令" maxlength="256" required>
+              <button type="button" id="loginTogglePassword" class="field-icon" aria-label="显示口令" aria-pressed="false">
+                <svg class="icon" aria-hidden="true"><use id="loginEyeUse" href="#i-eye"></use></svg>
+              </button>
+            </div>
+          </div>
+          <p id="loginError" class="form-error" role="alert" hidden></p>
+          <button type="submit" id="loginSubmit" class="btn btn-login">
+            <span id="loginSubmitLabel">进入后台</span>
+            <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg>
+          </button>
+        </form>
+        <div class="login-trust">
+          <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
+          <span>口令只保存在这台服务器上，访客看不到后台。</span>
+        </div>
+      </div>
+      <p class="login-copyright">亮相 <span>·</span> 让作品被好好看见</p>
+    </section>
+  </main>
+
+  <div id="appView" class="app-shell" hidden>
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="#17143a"/><ellipse cx="32" cy="25" rx="22" ry="13" transform="rotate(-12 32 25)" fill="#f4e96b"/><path d="M16 38c0-4.4 3.6-8 8-8h16c4.4 0 8 3.6 8 8v7c0 4.4-3.6 8-8 8H24c-4.4 0-8-3.6-8-8v-7Z" fill="#f3f0ff"/><circle cx="26" cy="42" r="2.5" fill="#17143a"/><circle cx="38" cy="42" r="2.5" fill="#17143a"/></svg>
+        </span>
+        <span class="brand-name">亮相<small>作品预览台</small></span>
+      </div>
+      <nav class="side-nav" aria-label="主要操作">
+        <button type="button" id="navLibrary" class="nav-item nav-library is-active">
+          <svg class="icon" aria-hidden="true"><use href="#i-grid"></use></svg>
+          <span>作品架</span><span class="nav-count" id="navCount">0</span>
+        </button>
+        <button type="button" id="navUpload" class="nav-item nav-upload">
+          <svg class="icon" aria-hidden="true"><use href="#i-upload"></use></svg>
+          <span>上传新作</span>
+        </button>
+      </nav>
+      <div class="side-note">
+        <span class="side-note-dot"></span>
+        <div><strong>只有你能看到这里</strong><p>访客打开分享链接，只会看到作品本身。</p></div>
+      </div>
+      <div class="side-foot">
+        <button type="button" id="openSettings" class="side-link">
+          <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg><span>设置与口令</span>
+        </button>
+        <button type="button" id="logoutButton" class="side-link">
+          <svg class="icon" aria-hidden="true"><use href="#i-logout"></use></svg><span>退出</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="main" id="mainContent">
+      <header class="topline">
+        <p id="todayLabel" class="today"></p>
+        <p class="topline-note"><span class="signal-dot"></span>后台运行中</p>
+      </header>
+
+      <section class="hero" aria-labelledby="heroTitle">
+        <div class="hero-copy">
+          <p class="hero-kicker"><span></span>给作品一个被看见的位置</p>
+          <h1 id="heroTitle">把作品，<br><span class="lit">摆到光里。</span></h1>
+          <p class="hero-lead">上传一个 ZIP，它会自动检查、解开并生成一条可分享的预览链接。访客打开，就是你的作品本身。</p>
+          <ol class="steps" aria-label="使用步骤">
+            <li><span>01</span><strong>投递 ZIP</strong></li>
+            <li><span>02</span><strong>自动体检</strong></li>
+            <li><span>03</span><strong>发出链接</strong></li>
+          </ol>
+          <svg class="hero-scribble" viewBox="0 0 150 66" aria-hidden="true">
+            <path d="M4 10c37 2 72 12 101 36 5 4 10 8 17 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path d="M110 44l13 11-16 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M21 6l4 7M39 3l1 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+
+        <div class="upload-wrap">
+          <section class="drop-card" id="dropCard" aria-labelledby="dropTitle">
+            <div class="drop-idle" id="dropIdle">
+              <div class="drop-head"><span class="drop-label"><i></i>投递口</span><span class="drop-type">ZIP · ≤ 20 MB</span></div>
+              <div class="drop-art" aria-hidden="true">
+                <svg viewBox="0 0 320 164" role="presentation">
+                  <ellipse cx="162" cy="145" rx="112" ry="13" fill="#17143a" opacity=".12"/>
+                  <path d="M63 135V85c0-45 34-75 98-75s98 30 98 75v50Z" fill="#4b3bff"/>
+                  <path d="M86 135V90c0-31 25-52 75-52s75 21 75 52v45Z" fill="#f3f0ff"/>
+                  <ellipse cx="161" cy="79" rx="61" ry="24" transform="rotate(-12 161 79)" fill="#f4e96b"/>
+                  <path d="M113 135c12-17 30-26 49-26s37 9 49 26Z" fill="#ff7a59"/>
+                  <g transform="rotate(-8 190 79)">
+                    <rect x="140" y="35" width="106" height="86" rx="13" fill="#fff" stroke="#17143a" stroke-width="3.2"/>
+                    <path d="M140 55h106" stroke="#17143a" stroke-width="3.2"/>
+                    <path d="M158 45h1M168 45h1M178 45h1M188 45h1" stroke="#17143a" stroke-width="3.2" stroke-linecap="round"/>
+                    <text x="193" y="88" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-weight="700" font-size="32" fill="#17143a">ZIP</text>
+                    <path d="M158 96h64" stroke="#17143a" stroke-width="2.4" stroke-dasharray="5 5" stroke-linecap="round"/>
+                  </g>
+                  <path d="M71 56l3-8 3 8 8 3-8 3-3 8-3-8-8-3 8-3ZM252 39l2-6 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" fill="#17143a"/>
+                  <path d="M89 35c7-6 14-6 21 0M251 107c5-5 11-6 17-2" fill="none" stroke="#17143a" stroke-width="2.4" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <h2 id="dropTitle">把下一份作品<br>放到这里</h2>
+              <p class="drop-desc">拖进来，或从电脑里选一个 ZIP</p>
+              <button type="button" id="chooseZip" class="btn btn-primary">
+                <svg class="icon" aria-hidden="true"><use href="#i-upload"></use></svg>选择 ZIP 文件
+              </button>
+              <p class="drop-foot"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>按正式平台当前规则体检；通过后生成预览链接</p>
+            </div>
+            <div class="drop-uploading" id="dropUploading" hidden aria-live="polite">
+              <div class="upload-top"><span class="drop-label"><i></i>正在投递</span><span id="uploadPercent" class="upload-percent">0%</span></div>
+              <div class="upload-orbit" aria-hidden="true"><span class="orbit-core"></span><span class="orbit-ring"></span><span class="orbit-dot"></span></div>
+              <p id="uploadStage" class="upload-stage">正在接收文件</p>
+              <p id="uploadFileName" class="upload-file"></p>
+              <div class="progress-track" role="progressbar" aria-label="上传进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="uploadProgress"><span id="uploadProgressBar"></span></div>
+              <p class="upload-note">先别关页面，检查完马上就好。</p>
+            </div>
+          </section>
+          <p id="uploadError" class="upload-error" role="alert" hidden></p>
+          <input type="file" id="zipInput" accept=".zip,application/zip,application/x-zip-compressed" hidden>
+        </div>
+      </section>
+
+      <section class="library" aria-labelledby="libraryTitle" id="library">
+        <header class="library-head">
+          <div>
+            <p class="section-kicker">你的作品</p>
+            <h2 id="libraryTitle">作品架 <sup id="libraryCount">0</sup></h2>
+          </div>
+          <div class="filter-bar" role="group" aria-label="筛选作品">
+            <button type="button" class="filter-btn is-active" data-filter="all">全部 <span data-count="all">0</span></button>
+            <button type="button" class="filter-btn" data-filter="live">展示中 <span data-count="live">0</span></button>
+            <button type="button" class="filter-btn" data-filter="paused">已暂停 <span data-count="paused">0</span></button>
+            <button type="button" class="filter-btn" data-filter="expired">已过期 <span data-count="expired">0</span></button>
+          </div>
+        </header>
+        <div id="projectsArea" class="projects-area" aria-live="polite">
+          <div id="projectsGrid" class="projects-grid"></div>
+          <div id="libraryState" class="library-state" hidden></div>
+        </div>
+      </section>
+
+      <footer class="page-foot">
+        <span>亮相 · 私人作品预览台</span>
+        <span>只做展示资料的托管与预览，不改动你上传的作品</span>
+      </footer>
+    </main>
+  </div>
+
+  <dialog id="projectDialog" class="drawer-dialog" aria-labelledby="drawerHeading">
+    <div class="drawer-top">
+      <div>
+        <p class="drawer-kicker">作品档案 <span id="drawerNumber">NO. 001</span></p>
+        <h2 id="drawerHeading">作品详情</h2>
+      </div>
+      <button type="button" id="closeDrawer" class="round-btn" aria-label="关闭作品详情">
+        <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+      </button>
+    </div>
+    <div class="drawer-scroll" id="drawerScroll">
+      <section class="drawer-intro">
+        <div class="drawer-cover" id="drawerCover">
+          <span id="drawerCoverFallback" aria-hidden="true"></span>
+          <img id="drawerCoverImg" alt="">
+        </div>
+        <div class="drawer-headline">
+          <span id="drawerStatus" class="status-badge"></span>
+          <label class="field-label" for="projectTitleInput">作品名称</label>
+          <div class="title-editor">
+            <input id="projectTitleInput" type="text" maxlength="80" autocomplete="off" spellcheck="false">
+            <button type="button" id="saveTitleBtn" class="btn btn-small btn-ink">保存</button>
+          </div>
+          <p id="drawerMeta" class="drawer-meta"></p>
+        </div>
+      </section>
+
+      <section class="share-card" aria-labelledby="shareTitle">
+        <div class="share-top">
+          <div><p class="section-kicker">公开预览</p><h3 id="shareTitle">把这条链接发给对方</h3></div>
+          <div class="share-top-actions">
+            <button type="button" id="shareQrButton" class="btn btn-small btn-share-soft">
+              <svg class="icon" aria-hidden="true"><use href="#i-qr"></use></svg>二维码
+            </button>
+            <button type="button" id="copyShareButton" class="btn btn-small btn-primary">
+              <svg class="icon" aria-hidden="true"><use href="#i-copy"></use></svg>复制链接
+            </button>
+          </div>
+        </div>
+        <p class="share-help">不用登录，点开就是作品本身。右下角留给平台悬浮球，上传的页面里无需再加按钮。</p>
+        <div class="share-link">
+          <code id="shareUrl"></code>
+          <button type="button" id="openPreviewBtn" class="btn btn-small btn-ghost">打开预览<svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg></button>
+        </div>
+        <div class="share-status-row" id="shareStatusRow">
+          <span class="share-status-text"><span class="share-status-dot" aria-hidden="true"></span><span id="activeHint">展示中 · 访客现在可以打开。</span></span>
+          <button type="button" id="pauseToggleButton" class="btn btn-small btn-pause-toggle">暂停展示</button>
+        </div>
+        <div class="share-grid">
+          <button type="button" id="qrOpenButton" class="qr-wrap" aria-label="放大二维码分享"><img id="qrImage" alt="预览链接二维码"><span>点击放大二维码</span></button>
+          <div class="share-controls">
+            <div class="control-block">
+              <span class="control-label">链接有效期</span>
+              <div class="expiry-control" id="expiryControl" role="group" aria-label="链接有效期">
+                <button type="button" data-expiry="permanent">长期</button>
+                <button type="button" data-expiry="7">7 天</button>
+                <button type="button" data-expiry="30">30 天</button>
+              </div>
+              <small id="expiryHint"></small>
+            </div>
+            <div class="view-stat"><span class="stat-number" id="viewCount">0</span><span>次浏览<small id="lastViewed"></small></span></div>
+          </div>
+        </div>
+        <div class="share-foot">
+          <button type="button" id="rotateLinkBtn" class="text-btn">换一条新链接</button>
+          <span>旧链接会立刻失效</span>
+        </div>
+      </section>
+
+      <section class="audit-block" aria-labelledby="auditHeading">
+        <div class="block-head">
+          <div><p class="section-kicker">交付体检</p><h3 id="auditHeading">这份作品的状态</h3></div>
+          <span id="auditPill" class="audit-pill"></span>
+        </div>
+        <p id="auditLead" class="audit-lead"></p>
+        <div id="auditGroups" class="audit-groups"></div>
+      </section>
+
+      <section class="cover-block" id="coverBlock" aria-labelledby="coverHeading">
+        <div class="block-head">
+          <div><p class="section-kicker">作品封面</p><h3 id="coverHeading">选一张图放在作品架上</h3></div>
+        </div>
+        <div id="coverChoices" class="cover-choices"></div>
+      </section>
+
+      <section class="danger-zone">
+        <div><strong>不再需要这份资料？</strong><p>删除后，资料文件、预览链接、二维码和浏览记录都会一起消失，无法恢复。</p></div>
+        <button type="button" id="deleteProjectBtn" class="btn btn-small btn-danger-ghost">
+          <svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg>删除资料
+        </button>
+      </section>
+    </div>
+  </dialog>
+
+  <dialog id="auditDialog" class="modal audit-dialog" aria-labelledby="auditDialogTitle">
+    <div class="modal-head">
+      <span class="modal-stamp">还不能生成预览</span>
+      <button type="button" id="closeAuditBtn" class="round-btn" aria-label="关闭无法预览提示">
+        <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+      </button>
+    </div>
+    <div class="modal-body audit-dialog-body">
+      <div class="audit-mark" aria-hidden="true"><span>!</span></div>
+      <h2 id="auditDialogTitle">这个 ZIP 还不能上传</h2>
+      <p id="auditDialogLead" class="modal-lead"></p>
+      <div id="auditDialogSummary" class="audit-summary"></div>
+      <div id="auditDialogChecks" class="audit-groups audit-dialog-checks"></div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" id="auditCloseFoot" class="btn btn-ghost">先关闭</button>
+      <button type="button" id="auditChooseAgain" class="btn btn-primary"><svg class="icon" aria-hidden="true"><use href="#i-upload"></use></svg>重新选择 ZIP</button>
+    </div>
+  </dialog>
+
+  <dialog id="settingsDialog" class="modal settings-dialog" aria-labelledby="settingsTitle">
+    <div class="modal-head">
+      <span class="modal-stamp">后台设置</span>
+      <button type="button" id="closeSettingsBtn" class="round-btn" aria-label="关闭设置">
+        <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+      </button>
+    </div>
+    <form id="passwordForm" class="modal-body password-form" novalidate>
+      <h2 id="settingsTitle">更换管理口令</h2>
+      <p class="modal-lead">这是只属于你的后台。新口令至少 10 个字符；更新后，其他设备上的登录会退出。</p>
+      <div class="field-group">
+        <label for="currentPassword">当前口令</label>
+        <input id="currentPassword" name="current_password" type="password" autocomplete="current-password" maxlength="256" required>
+      </div>
+      <div class="field-group">
+        <label for="newPassword">新口令</label>
+        <input id="newPassword" name="new_password" type="password" autocomplete="new-password" maxlength="256" required>
+      </div>
+      <div class="field-group">
+        <label for="confirmPassword">再输入一次新口令</label>
+        <input id="confirmPassword" type="password" autocomplete="new-password" maxlength="256" required>
+      </div>
+      <p id="passwordError" class="form-error" role="alert" hidden></p>
+      <button type="submit" id="savePasswordBtn" class="btn btn-primary">更新管理口令</button>
+    </form>
+  </dialog>
+
+  <dialog id="qrDialog" class="modal qr-dialog" aria-labelledby="qrDialogTitle">
+    <div class="modal-head">
+      <span class="modal-stamp">二维码分享</span>
+      <button type="button" id="closeQrDialogBtn" class="round-btn" aria-label="关闭二维码分享">
+        <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+      </button>
+    </div>
+    <div class="modal-body qr-dialog-body">
+      <p class="qr-dialog-kicker">手机扫一扫，直接看作品</p>
+      <h2 id="qrDialogTitle">作品预览</h2>
+      <p id="qrDialogStatus" class="qr-dialog-status"></p>
+      <div class="qr-hero"><img id="qrDialogImage" alt="作品预览链接二维码"></div>
+      <code id="qrDialogUrl" class="qr-dialog-url"></code>
+    </div>
+    <div class="modal-foot qr-dialog-foot">
+      <a id="downloadQrBtn" class="btn btn-ghost" download="liangxiang-qr.svg">下载二维码</a>
+      <button type="button" id="qrDialogCopyBtn" class="btn btn-primary">
+        <svg class="icon" aria-hidden="true"><use href="#i-copy"></use></svg>复制链接
+      </button>
+    </div>
+  </dialog>
+
+  <dialog id="confirmDialog" class="modal confirm-dialog" aria-labelledby="confirmTitle">
+    <div class="modal-body">
+      <span class="confirm-symbol" aria-hidden="true">!</span>
+      <h2 id="confirmTitle"></h2>
+      <p id="confirmBody" class="modal-lead"></p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" id="confirmCancel" class="btn btn-ghost">取消</button>
+      <button type="button" id="confirmOk" class="btn btn-danger">确认</button>
+    </div>
+  </dialog>
+
+  <div id="toastRegion" class="toast-region" role="status" aria-live="polite" aria-atomic="false"></div>
+  <noscript>
+    <div class="noscript">这个后台需要启用 JavaScript 才能上传和分享作品，请换用支持 JavaScript 的浏览器。</div>
+  </noscript>
+</body>
+</html>

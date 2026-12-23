@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+*.log
+.deploy/
+data/
+data-local/
+.venv/
+dist/
+*.tar.gz
