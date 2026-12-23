@@ -4,7 +4,7 @@
 
 「亮相」是一个轻量的单管理员自托管工具：适合把做好的展示页 ZIP 集中管理、预览、分享和随时下架。平台**不会**替你重新设计或生成页面，也不会改动 ZIP 里的内容；访客看到的就是作者交付的页面本身。
 
-当前版本：**1.4.0**。运行只需要 Python 3.11+，不依赖 Node 构建、Docker、外部数据库或额外的中间件。
+当前版本：**1.5.0**。推荐用 **Docker Compose** 部署（固定 Python 3.12，镜像自带全部运行库，不依赖 Node 或外部数据库）；也可以直接用 Python 3.11+ 本地运行和开发。
 
 ![作品架](docs/screenshots/admin-dashboard.png)
 
@@ -92,50 +92,107 @@ python scripts/build_samples.py            # 重新生成演示图片、BGM 和�
 
 `scripts/e2e_test.py` 与单元测试不接触生产数据。当前验证覆盖：硬规则拒绝、只超质量建议可上传、公共顶层目录剥离、大小写/空格/中文资源、四种视口、音乐播放、暂停恢复、二维码、改口令、卡片删除取消/确认等。
 
-## 部署到 Ubuntu（systemd）
+## 部署到 Ubuntu（Docker Compose，推荐）
 
-下面以占位 IP `203.0.113.10` 演示，替换成你自己的服务器地址。**首次安装需要显式传入 `ADMIN_BASE_URL` 和 `PUBLIC_BASE_URL`**；`deploy/install.sh` 不内置任何服务器地址。
+服务器需要 Docker Engine 与 Compose 插件。项目不含任何服务器 IP 或口令；下面以文档占位地址 `203.0.113.10` 为例，请替换成自己的 IP 或域名。
+
+### 首次安装
 
 ```bash
-# 在服务器上准备好运行文件后执行（需要 root）
-sudo env ADMIN_BASE_URL=http://203.0.113.10:8787 \
-  PUBLIC_BASE_URL=http://203.0.113.10 \
-  ADMIN_PORT=8787 PUBLIC_PORT=80 COOKIE_SECURE=false \
-  bash deploy/install.sh .
+# Ubuntu 安装 Docker（如已安装可跳过；也可使用 Docker 官方安装方式）
+sudo apt-get update
+sudo apt-get install -y docker.io docker-compose-v2
+sudo systemctl enable --now docker
+
+# 获取程序并存放到部署目录
+sudo git clone https://github.com/lsl1931/liangxiang.git /opt/liangxiang
+cd /opt/liangxiang
+cp .env.example .env
+# 编辑 .env：修改地址、端口、数据目录、镜像标签
+sudo chown root:root .env && sudo chmod 600 .env
+sudo mkdir -p ./data
+sudo chown -R 10001:10001 ./data
+
+# 构建并启动
+sudo docker compose up -d --build
+sudo docker compose ps          # 等状态显示 Up … (healthy)
 ```
 
-首次安装后设置后台口令（不要把它写进脚本或提交到 Git）：
+首次启动后设置后台口令（不要写入 Git 或镜像）：
 
 ```bash
 printf '%s\n' '换成你的至少10位强口令' | \
-  sudo -u liangxiang env LIANGXIANG_DATA_DIR=/var/lib/liangxiang \
-  /usr/bin/python3 /opt/liangxiang/run.py set-password --stdin
+  sudo docker compose exec -T app python run.py set-password --stdin
 ```
 
-部署位置：
+### 容器架构
 
-| 位置 | 内容 |
+| 组件/位置 | 作用 |
 | --- | --- |
-| `/opt/liangxiang/` | 程序文件，root 只读所有 |
-| `/etc/liangxiang/liangxiang.env` | 服务器配置（权限 600，只含端口/访问地址，不含口令） |
-| `/var/lib/liangxiang/liangxiang.sqlite3` | 作品信息、登录会话、口令哈希、浏览记录 |
-| `/var/lib/liangxiang/projects/<内部编号>/` | 解压后的展示页文件 |
-| `/etc/systemd/system/liangxiang.service` | 常驻服务，开机自启、异常自动重启 |
+| `Dockerfile` + `liangxiang:1.5.0` 镜像 | Python 3.12 slim、应用源码和随项目携带的运行库；程序文件归 root 只读，容器用户为 UID/GID `10001:10001` |
+| 容器 `/data` ↔ 宿主机 `LIANGXIANG_HOST_DATA_DIR` | SQLite、解压后的作品、临时文件都在这里；它是唯一可写持久目录 |
+| 宿主机 `80 → 容器 8788` | 公开预览，非特权进程即可监听 |
+| 宿主机 `8787 → 容器 8787` | 管理后台 |
+| `.env`（权限 600） | 访问地址、数据目录、发布端口、镜像标签；不包含口令 |
+| `compose.yaml` | 只读根文件系统、丢弃全部能力、禁止提权、健康检查、`unless-stopped` 重启、日志轮转；单副本运行 |
+| `scripts/docker-backup.sh` / `scripts/docker-restore.sh` | 一致性备份、校验和新目录恢复 |
 
-云服务器还需在安全组放行 **TCP 80**（访客预览）和 **TCP 8787**（管理后台）；如果暂时不用后台上传，可以关闭 8787 的临时入口。不要把后台端口无必要地暴露给所有人，也不要把数据目录配置为静态网站根目录。
+云服务器安全组需要放行 **TCP 80**（访客预览）和 **TCP 8787**（后台）。不要把 8787 无必要地对全网长期开放，不要把数据目录配置为静态网站根目录，也不要执行会波及其他容器的全局 Docker 清理命令。
 
-常用运维：
+### 日常运维
 
 ```bash
-sudo systemctl status liangxiang.service
-sudo journalctl -u liangxiang.service -n 80 --no-pager
-sudo systemctl restart liangxiang.service
-sudo -u liangxiang env LIANGXIANG_DATA_DIR=/var/lib/liangxiang \
-  /usr/bin/python3 /opt/liangxiang/run.py set-password
-sudo tar -czf ~/liangxiang-data-$(date +%F).tar.gz -C /var/lib liangxiang
+cd /opt/liangxiang
+sudo docker compose ps
+sudo docker compose logs --tail=80 app
+sudo docker compose restart app
+sudo docker compose exec -T app python run.py doctor
+curl -sS http://127.0.0.1:8787/api/health
+
+# 升级：替换程序文件（保留 .env 和宿主机数据），然后重建容器
+sudo docker compose up -d --build
 ```
 
-升级时用新的 `app/`、`web/`、`vendor/`、`deploy/`、`run.py` 重新运行 `deploy/install.sh`；脚本会保留已有配置、口令、作品和数据库。如果以后有域名，建议给后台和预览分别配置 HTTPS 域名，并把 `LIANGXIANG_COOKIE_SECURE=true`。
+升级前可保留旧镜像标签便于回退：
+
+```bash
+sudo docker tag liangxiang:1.5.0 liangxiang:1.5.0-prev
+# 构建新标签后，如果异常，把 .env 的 LIANGXIANG_IMAGE 改回旧标签并执行 docker compose up -d
+```
+
+### 备份
+
+```bash
+cd /opt/liangxiang
+sudo bash scripts/docker-backup.sh /home/ubuntu/liangxiang-backups
+```
+
+脚本会短暂停止应用容器、将宿主数据目录按数值 UID 打包、复制 `.env`、生成 SHA-256 校验文件并重新启动应用。输出目录和文件所有者设为执行 `sudo` 的普通用户，方便 `scp`。备份包含口令哈希与作品，请按私密资料保管，不要提交 Git。
+
+### 迁移到新服务器
+
+1. 在新服务器安装 Docker Engine 与 Compose 插件，并获取同版本程序：`sudo git clone https://github.com/lsl1931/liangxiang.git /opt/liangxiang`（或上传发布目录）。
+2. 在旧服务器执行 `cd /opt/liangxiang && sudo bash scripts/docker-backup.sh /home/ubuntu/liangxiang-backups`，把生成的三个文件用 `scp` 复制到新服务器 `/tmp/`。
+3. 在新服务器验证校验值，然后恢复到空数据目录：
+
+   ```bash
+   cd /tmp
+   sha256sum -c liangxiang-backup-*.sha256
+   cd /opt/liangxiang
+   sudo bash scripts/docker-restore.sh /tmp/liangxiang-data-*.tar.gz /tmp/liangxiang-env-*.env /var/lib/liangxiang /opt/liangxiang/.env
+   ```
+
+   恢复脚本拒绝覆盖已有非空数据目录或已有 `.env`；它会保留数据数值属主并统一改为容器所需的 `10001:10001`。
+4. 编辑新服务器的 `/opt/liangxiang/.env`：把两个 `BASE_URL` 改成新 IP 或域名，确认 `LIANGXIANG_HOST_DATA_DIR=/var/lib/liangxiang` 和 `LIANGXIANG_IMAGE=liangxiang:1.5.0`。
+5. `sudo chown root:root .env && sudo chmod 600 .env`，执行 `sudo docker compose up -d --build`，等状态 healthy，登录核对作品、口令和公开预览。
+
+**重要：** 换服务器后 IP 可能变化，旧 IP 的分享链接不会自动跟着迁移。建议尽早给后台和公开预览绑定固定域名并启用 HTTPS，之后迁移只需切 DNS；域名变化时旧链接仍会失效，需重新发送。Docker 解决的是运行环境和部署一致性，不替代域名规划。
+
+### 以后启用域名 / HTTPS
+
+让 Caddy 或 Nginx 占用宿主机 80/443 并反向代理到容器发布端口。可在 `.env` 把两个 `*_BIND` 改成 `127.0.0.1`、`LIANGXIANG_PUBLIC_PUBLISH_PORT=18080`、`LIANGXIANG_ADMIN_PUBLISH_PORT=18787`，再把 `LIANGXIANG_ADMIN_BASE_URL` / `LIANGXIANG_PUBLIC_BASE_URL` 改成 HTTPS 域名、`LIANGXIANG_COOKIE_SECURE=true`，重建并重启 Compose。不要把代理直接暴露成无认证的数据目录。
+
+> 兼容说明：仓库 `deploy/` 仍保留旧的 systemd 安装脚本与 unit 作为备选/回退，但默认推荐 Docker Compose；首次安装该脚本也不再内置任何服务器地址。
 
 ## 安全设计
 
@@ -151,10 +208,11 @@ sudo tar -czf ~/liangxiang-data-$(date +%F).tar.gz -C /var/lib liangxiang
 ├─ app/                    后端：体检规则、认证、数据库、管理接口、公开预览服务
 ├─ web/                    后台界面：原创 HTML / CSS / JavaScript / SVG
 ├─ vendor/                 纯 Python 运行库：Waitress、qrcode 及其许可证
-├─ deploy/                 systemd 服务、环境配置模板、安装/升级脚本
+├─ Dockerfile / compose.yaml / .dockerignore / .env.example   容器镜像与 Compose 配置
+├─ deploy/                 容器健康检查、旧 systemd 回退文件与环境模板
 ├─ samples/                四个演示 ZIP（合规样本、质量提醒样本、违规样本、缺入口样本）
 ├─ fixtures/xingye/        演示站的源码与生成后的素材
-├─ scripts/                样本生成脚本、真实浏览器端到端脚本
+├─ scripts/                样本与端到端验收、docker-backup.sh、docker-restore.sh
 ├─ tests/                  单元测试与服务端集成测试
 ├─ docs/screenshots/       演示样本的界面截图
 ├─ run.py                  启动入口：serve / set-password / doctor

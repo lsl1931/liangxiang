@@ -2,6 +2,8 @@ __pycache__/
 *.py[cod]
 *.log
 .deploy/
+.env
+backups/
 data/
 data-local/
 .venv/
