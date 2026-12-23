@@ -107,10 +107,11 @@ sudo systemctl enable --now docker
 # 获取程序并存放到部署目录
 sudo git clone https://github.com/lsl1931/liangxiang.git /opt/liangxiang
 cd /opt/liangxiang
-cp .env.example .env
-# 编辑 .env：修改地址、端口、数据目录、镜像标签
+sudo cp .env.example .env
+# 用编辑器打开 /opt/liangxiang/.env，修改地址、端口、数据目录、镜像标签
+# 例如：sudo nano /opt/liangxiang/.env
 sudo chown root:root .env && sudo chmod 600 .env
-sudo mkdir -p ./data
+sudo install -d -m 0750 ./data
 sudo chown -R 10001:10001 ./data
 
 # 构建并启动
